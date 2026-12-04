@@ -23,7 +23,7 @@ Built for Stellaris 4.6.
 
 ## Install
 
-Subscribe on the Steam Workshop, then turn the mod on in your playset in the Paradox Launcher. Its place in the load order doesn't matter.
+Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3850699006), then turn the mod on in your playset in the Paradox Launcher. Its place in the load order doesn't matter.
 
 To install it by hand instead, download a release from [Releases](https://github.com/montybwolfe/stellaris-automatic-starbase-conformity/releases) and unzip it to `Documents\Paradox Interactive\Stellaris\mod\automatic-starbase-conformity`. Copy its `descriptor.mod` up one level as `automatic-starbase-conformity.mod` and add the line `path="mod/automatic-starbase-conformity"` to that copy. The launcher then lists it.
 
