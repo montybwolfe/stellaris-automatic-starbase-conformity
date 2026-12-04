@@ -1,0 +1,105 @@
+# Automatic Starbase Conformity effects. All run in system (galactic_object) scope.
+# State on a system:
+#   sbconform_for@<country>    star flag: the owner a pending refit belongs to
+#   sbconform_due              variable: refit day (days_passed)
+#   sbconform_acq              variable: day the current refit was scheduled
+#   sbconform_next             variable: day the live timer step is expected; older steps do nothing
+#   sbconform_occupied         star flag: refit cancelled by occupation, waiting for liberation
+#   sbconform_style@<country>  star flag: whose style the system's stations show
+#   sbconform_styled           star flag: a style flag is present
+
+# Schedules the next timer step $D$ days from today and makes it the live one.
+sbconform_hop = {
+	set_variable = { which = sbconform_next value = trigger:days_passed }
+	change_variable = { which = sbconform_next value = $D$ }
+	system_event = { id = sbconform.10 days = $D$ }
+}
+
+# Walks towards sbconform_due in power-of-two hops (at most twelve over ten years), landing on the day.
+# The hop is written out in each branch: Stellaris allows only a shallow nesting of scripted effects.
+sbconform_schedule_next_hop = {
+	set_variable = { which = sbconform_rem value = sbconform_due }
+	subtract_variable = { which = sbconform_rem value = trigger:days_passed }
+	if = { limit = { check_variable = { which = sbconform_rem value >= 2048 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 2048 } system_event = { id = sbconform.10 days = 2048 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 1024 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 1024 } system_event = { id = sbconform.10 days = 1024 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 512 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 512 } system_event = { id = sbconform.10 days = 512 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 256 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 256 } system_event = { id = sbconform.10 days = 256 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 128 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 128 } system_event = { id = sbconform.10 days = 128 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 64 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 64 } system_event = { id = sbconform.10 days = 64 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 32 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 32 } system_event = { id = sbconform.10 days = 32 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 16 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 16 } system_event = { id = sbconform.10 days = 16 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 8 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 8 } system_event = { id = sbconform.10 days = 8 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 4 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 4 } system_event = { id = sbconform.10 days = 4 } }
+	else_if = { limit = { check_variable = { which = sbconform_rem value >= 2 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 2 } system_event = { id = sbconform.10 days = 2 } }
+	else = { set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 1 } system_event = { id = sbconform.10 days = 1 } }
+	clear_variable = sbconform_rem
+}
+
+# Draws a fresh refit day 730 to 3,650 days (2 to 10 years) from today and starts the timer.
+sbconform_draw = {
+	set_variable_to_random_value = { which = sbconform_rem min = 730 max = 3650 rounded = yes }
+	set_variable = { which = sbconform_acq value = trigger:days_passed }
+	set_variable = { which = sbconform_due value = sbconform_acq }
+	change_variable = { which = sbconform_due value = sbconform_rem }
+	clear_variable = sbconform_rem
+	sbconform_schedule_next_hop = yes
+}
+
+# Clears every piece of pending state, including the owner flag of whoever it belonged to.
+sbconform_clear_pending = {
+	every_country = {
+		limit = { prev = { has_star_flag = sbconform_for@prev } }
+		prev = { remove_star_flag = sbconform_for@prev }
+	}
+	remove_star_flag = sbconform_occupied
+	clear_variable = sbconform_due
+	clear_variable = sbconform_acq
+	clear_variable = sbconform_next
+}
+
+# Starts a pending refit for country $WHO$, replacing any earlier one.
+# The date is drawn in sbconform.11, a system event: events with the same root on the same day get
+# the same random number, so drawing here would give every system taken in one peace deal the same date.
+sbconform_start_pending = {
+	sbconform_clear_pending = yes
+	set_star_flag = sbconform_for@$WHO$
+	system_event = { id = sbconform.11 }
+}
+
+# Records that the system's stations now show country $WHO$'s style.
+sbconform_set_style = {
+	every_country = {
+		limit = { prev = { has_star_flag = sbconform_style@prev } }
+		prev = { remove_star_flag = sbconform_style@prev }
+	}
+	set_star_flag = sbconform_style@$WHO$
+	set_star_flag = sbconform_styled
+}
+
+# Reskins the owner's eligible stations in this system to the owner's current shipset.
+# Nothing else changes: same size, same design size, so hull, modules and buildings stay.
+sbconform_convert_system = {
+	if = {
+		limit = { exists = starbase starbase = { is_owned_by = root.owner } }
+		starbase = {
+			if = { limit = { has_starbase_size = starbase_outpost } ship = { set_graphical_culture = owner } set_starbase_size = starbase_outpost }
+			else_if = { limit = { has_starbase_size = starbase_starport } ship = { set_graphical_culture = owner } set_starbase_size = starbase_starport }
+			else_if = { limit = { has_starbase_size = starbase_starhold } ship = { set_graphical_culture = owner } set_starbase_size = starbase_starhold }
+			else_if = { limit = { has_starbase_size = starbase_starfortress } ship = { set_graphical_culture = owner } set_starbase_size = starbase_starfortress }
+			else_if = { limit = { has_starbase_size = starbase_citadel } ship = { set_graphical_culture = owner } set_starbase_size = starbase_citadel }
+		}
+	}
+	every_orbital_station = {
+		limit = { is_owned_by = root.owner }
+		every_owned_ship = {
+			limit = { is_ship_size = mining_station }
+			set_graphical_culture = owner
+			set_ship_design = { random_existing_design = mining_station }
+		}
+		every_owned_ship = {
+			limit = { is_ship_size = research_station }
+			set_graphical_culture = owner
+			set_ship_design = { random_existing_design = research_station }
+		}
+	}
+}

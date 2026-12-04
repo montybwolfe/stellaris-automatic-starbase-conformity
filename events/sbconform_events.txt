@@ -1,0 +1,251 @@
+# Automatic Starbase Conformity events. All hidden; nothing is shown to the player.
+namespace = sbconform
+
+# A country legally gained a system (on_system_gained).
+# Root = new owner, From = the system, FromFrom = previous owner.
+country_event = {
+	id = sbconform.1
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = {
+		is_country_type = default
+		exists = fromfrom
+		from = {
+			exists = starbase
+			starbase = { is_owned_by = root }
+		}
+	}
+
+	immediate = {
+		from = {
+			set_variable = { which = sbconform_today value = trigger:days_passed }
+			# A duplicate notice for the same acquisition on the same day does nothing.
+			if = {
+				limit = {
+					NOT = {
+						AND = {
+							has_star_flag = sbconform_for@root
+							is_variable_set = sbconform_acq
+							check_variable = { which = sbconform_acq value = sbconform_today }
+						}
+					}
+				}
+				# First acquisition we see: the stations still show the previous owner's style.
+				if = {
+					limit = { NOT = { has_star_flag = sbconform_styled } }
+					sbconform_set_style = { WHO = fromfrom }
+				}
+				if = {
+					limit = {
+						has_star_flag = sbconform_style@root
+						fromfrom = { graphical_culture = root }
+					}
+					# The stations already show the new owner's style (e.g. it took back its own system),
+					# and the previous owner shared it, so nothing it built there looks different.
+					sbconform_clear_pending = yes
+				}
+				else = {
+					random_country = {
+						limit = { prev = { has_star_flag = sbconform_style@prev } }
+						save_event_target_as = sbconform_style_country
+					}
+					if = {
+						limit = {
+							exists = event_target:sbconform_style_country
+							event_target:sbconform_style_country = { graphical_culture = root }
+							fromfrom = { graphical_culture = root }
+						}
+						# Same shipset: nothing would change, so just record the new owner.
+						sbconform_clear_pending = yes
+						sbconform_set_style = { WHO = root }
+					}
+					else = {
+						sbconform_start_pending = { WHO = root }
+					}
+				}
+			}
+			clear_variable = sbconform_today
+		}
+	}
+}
+
+# Yearly, per country: pick up systems whose stations no longer match the country's own shipset.
+country_event = {
+	id = sbconform.2
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = { is_country_type = default }
+
+	# Systems already pending are left alone. Written out here, not as a scripted effect,
+	# to keep scripted effects shallowly nested.
+	immediate = {
+		every_owned_starbase = {
+			limit = {
+				sbconform_starbase_is_ordinary = yes
+				ship = { NOT = { graphical_culture = owner } }
+				solar_system = { is_owned_by = root NOT = { sbconform_system_is_pending = yes } }
+			}
+			solar_system = { sbconform_start_pending = { WHO = root } }
+		}
+		every_orbital_station = {
+			limit = {
+				any_owned_ship = {
+					OR = { is_ship_size = mining_station is_ship_size = research_station }
+					NOT = { graphical_culture = owner }
+				}
+				solar_system = { is_owned_by = root NOT = { sbconform_system_is_pending = yes } }
+			}
+			solar_system = { sbconform_start_pending = { WHO = root } }
+		}
+	}
+}
+
+# Opt-in, from the console: "event sbconform.3". Schedules every owned system of every ordinary empire
+# that isn't already pending, for conquests made before the mod was installed. Stations that
+# already match are reskinned to the same look, which is invisible.
+country_event = {
+	id = sbconform.3
+	hide_window = yes
+	is_triggered_only = yes
+
+	immediate = {
+		every_country = {
+			limit = { is_country_type = default }
+			country_event = { id = sbconform.4 }
+		}
+	}
+}
+
+country_event = {
+	id = sbconform.4
+	hide_window = yes
+	is_triggered_only = yes
+
+	immediate = {
+		every_owned_starbase = {
+			limit = {
+				sbconform_starbase_is_ordinary = yes
+				solar_system = { is_owned_by = root NOT = { sbconform_system_is_pending = yes } }
+			}
+			solar_system = { sbconform_start_pending = { WHO = root } }
+		}
+	}
+}
+
+# Draws a pending system's refit date. Root = the system (see sbconform_start_pending).
+system_event = {
+	id = sbconform.11
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = { NOT = { is_variable_set = sbconform_due } }
+
+	immediate = { sbconform_draw = yes }
+}
+
+# Timer step. Root = the system. Only the step expected today (sbconform_next) acts;
+# steps left over from an earlier acquisition or occupation do nothing.
+system_event = {
+	id = sbconform.10
+	hide_window = yes
+	is_triggered_only = yes
+
+	immediate = {
+		set_variable = { which = sbconform_today value = trigger:days_passed }
+		if = {
+			limit = {
+				is_variable_set = sbconform_next
+				check_variable = { which = sbconform_next value <= sbconform_today }
+			}
+			clear_variable = sbconform_next
+			if = {
+				# The system lost its owner or its starbase, or now belongs to something other than
+				# an ordinary empire: forget it.
+				limit = {
+					OR = {
+						NOT = { exists = owner }
+						NOT = { exists = starbase }
+						owner = { NOT = { is_country_type = default } }
+					}
+				}
+				sbconform_clear_pending = yes
+			}
+			else_if = {
+				# Waiting for an occupation to end.
+				limit = { has_star_flag = sbconform_occupied }
+				if = {
+					limit = { sbconform_system_is_occupied = yes }
+					sbconform_hop = { D = 30 }
+				}
+				else = {
+					# Liberated: the work starts again from scratch.
+					remove_star_flag = sbconform_occupied
+					sbconform_draw = yes
+				}
+			}
+			else_if = {
+				limit = { NOT = { is_variable_set = sbconform_due } }
+				sbconform_clear_pending = yes
+			}
+			else_if = {
+				limit = { check_variable = { which = sbconform_due value > sbconform_today } }
+				sbconform_schedule_next_hop = yes
+			}
+			# Due today.
+			else_if = {
+				# The owner changed without on_system_gained: start over for the new owner.
+				limit = { NOT = { has_star_flag = sbconform_for@root.owner } }
+				sbconform_start_pending = { WHO = root.owner }
+			}
+			else_if = {
+				# Occupied on the day: the refit is lost until the occupation ends.
+				limit = { sbconform_system_is_occupied = yes }
+				clear_variable = sbconform_due
+				set_star_flag = sbconform_occupied
+				sbconform_hop = { D = 30 }
+			}
+			else = {
+				sbconform_convert_system = yes
+				sbconform_set_style = { WHO = root.owner }
+				sbconform_clear_pending = yes
+			}
+		}
+		clear_variable = sbconform_today
+	}
+}
+
+# The system's controller changed (on_system_controller_changed). Root = the system.
+# Occupying a starbase means shooting it to zero hull, so a pending refit is lost; it is drawn
+# again from the day the occupation ends.
+system_event = {
+	id = sbconform.20
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = {
+		exists = owner
+		sbconform_system_is_pending = yes
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				sbconform_system_is_occupied = yes
+				is_variable_set = sbconform_due
+			}
+			clear_variable = sbconform_due
+			set_star_flag = sbconform_occupied
+			sbconform_hop = { D = 30 }
+		}
+		else_if = {
+			limit = {
+				has_star_flag = sbconform_occupied
+				NOT = { sbconform_system_is_occupied = yes }
+			}
+			remove_star_flag = sbconform_occupied
+			sbconform_draw = yes
+		}
+	}
+}

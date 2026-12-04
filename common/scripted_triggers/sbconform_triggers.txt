@@ -1,0 +1,26 @@
+# Automatic Starbase Conformity triggers.
+
+# Starbase scope. One of the five ordinary sizes; anything else (special or modded) is never touched.
+sbconform_starbase_is_ordinary = {
+	OR = {
+		has_starbase_size = starbase_outpost
+		has_starbase_size = starbase_starport
+		has_starbase_size = starbase_starhold
+		has_starbase_size = starbase_starfortress
+		has_starbase_size = starbase_citadel
+	}
+}
+
+# System scope. The system's starbase is held by someone other than its legal owner.
+sbconform_system_is_occupied = {
+	exists = starbase
+	starbase = { NOT = { is_controlled_by = owner } }
+}
+
+# System scope. A refit is pending, or waiting for an occupation to end.
+sbconform_system_is_pending = {
+	OR = {
+		is_variable_set = sbconform_due
+		has_star_flag = sbconform_occupied
+	}
+}

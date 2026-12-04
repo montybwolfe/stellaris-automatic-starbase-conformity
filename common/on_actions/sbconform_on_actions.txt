@@ -1,0 +1,10 @@
+# Automatic Starbase Conformity. Additive on_actions only; no vanilla file is overridden.
+
+# This = new owner (country), From = system, FromFrom = previous owner
+on_system_gained = { events = { sbconform.1 } }
+
+# This = system, From = new controller, FromFrom = old controller
+on_system_controller_changed = { events = { sbconform.20 } }
+
+# This = country
+on_yearly_pulse_country = { events = { sbconform.2 } }
