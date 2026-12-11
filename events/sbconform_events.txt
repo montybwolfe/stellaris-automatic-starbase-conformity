@@ -11,6 +11,7 @@ country_event = {
 	trigger = {
 		is_country_type = default
 		exists = fromfrom
+		NOT = { fromfrom = { is_same_value = root } }
 		from = {
 			exists = starbase
 			starbase = { is_owned_by = root }
@@ -19,53 +20,74 @@ country_event = {
 
 	immediate = {
 		from = {
-			set_variable = { which = sbconform_today value = trigger:days_passed }
-			# A duplicate notice for the same acquisition on the same day does nothing.
-			if = {
-				limit = {
-					NOT = {
-						AND = {
-							has_star_flag = sbconform_for@root
-							is_variable_set = sbconform_acq
-							check_variable = { which = sbconform_acq value = sbconform_today }
-						}
-					}
-				}
-				# First acquisition we see: the stations still show the previous owner's style.
-				if = {
-					limit = { NOT = { has_star_flag = sbconform_styled } }
-					sbconform_set_style = { WHO = fromfrom }
-				}
-				if = {
-					limit = {
-						has_star_flag = sbconform_style@root
-						fromfrom = { graphical_culture = root }
-					}
-					# The stations already show the new owner's style (e.g. it took back its own system),
-					# and the previous owner shared it, so nothing it built there looks different.
-					sbconform_clear_pending = yes
-				}
-				else = {
-					random_country = {
-						limit = { prev = { has_star_flag = sbconform_style@prev } }
-						save_event_target_as = sbconform_style_country
-					}
-					if = {
-						limit = {
-							exists = event_target:sbconform_style_country
-							event_target:sbconform_style_country = { graphical_culture = root }
-							fromfrom = { graphical_culture = root }
-						}
-						# Same shipset: nothing would change, so just record the new owner.
-						sbconform_clear_pending = yes
-						sbconform_set_style = { WHO = root }
-					}
-					else = {
-						sbconform_start_pending = { WHO = root }
-					}
-				}
-			}
-			clear_variable = sbconform_today
+			sbconform_acquire = { NEW = root PREV = fromfrom }
+			sbconform_hold_look = { WHO = root }
+		}
+	}
+}
+
+# A starbase changed owner (on_starbase_transfer). Root = the starbase's ship, From = former owner.
+# Fires for every way a starbase changes hands, including total-war conquest. The game repaints the
+# starbase just before this fires, so the old look is put back here (on_system_gained can come first).
+ship_event = {
+	id = sbconform.5
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = {
+		exists = owner
+		owner = { is_country_type = default }
+		exists = from
+		NOT = { from = { is_same_value = root.owner } }
+		exists = solar_system
+		solar_system = {
+			exists = starbase
+			starbase = { is_owned_by = root.owner }
+		}
+	}
+
+	immediate = {
+		solar_system = {
+			sbconform_acquire = { NEW = root.owner PREV = from }
+			sbconform_hold_look = { WHO = root.owner }
+		}
+	}
+}
+
+# A ship was upgraded (on_ship_upgraded), which includes a starbase reaching a new tier. Root = the ship.
+# When the owner upgrades a starbase in a system waiting for its refit, their own yards rebuilt it, so
+# the refit happens now. Same-size regenerations by this mod also fire this; they don't raise the tier.
+ship_event = {
+	id = sbconform.6
+	hide_window = yes
+	is_triggered_only = yes
+
+	trigger = {
+		OR = {
+			is_ship_size = starbase_starport
+			is_ship_size = starbase_starhold
+			is_ship_size = starbase_starfortress
+			is_ship_size = starbase_citadel
+		}
+		exists = owner
+		owner = { is_country_type = default }
+		exists = solar_system
+		solar_system = {
+			is_owned_by = root.owner
+			has_star_flag = sbconform_for@root.owner
+			is_variable_set = sbconform_due
+			NOT = { sbconform_system_is_occupied = yes }
+			sbconform_system_was_upgraded = yes
+		}
+	}
+
+	immediate = {
+		# Pending state is cleared first: the reskin regenerates the starbase, which fires
+		# on_ship_upgraded again inside this event.
+		solar_system = {
+			sbconform_clear_pending = yes
+			sbconform_convert_system = yes
+			sbconform_set_style = { WHO = root.owner }
 		}
 	}
 }
@@ -190,7 +212,20 @@ system_event = {
 				sbconform_clear_pending = yes
 			}
 			else_if = {
+				# The starbase was upgraded and sbconform.6 didn't catch it: refit now.
+				limit = {
+					check_variable = { which = sbconform_due value > sbconform_today }
+					has_star_flag = sbconform_for@root.owner
+					NOT = { sbconform_system_is_occupied = yes }
+					sbconform_system_was_upgraded = yes
+				}
+				sbconform_clear_pending = yes
+				sbconform_convert_system = yes
+				sbconform_set_style = { WHO = root.owner }
+			}
+			else_if = {
 				limit = { check_variable = { which = sbconform_due value > sbconform_today } }
+				sbconform_store_level = yes
 				sbconform_schedule_next_hop = yes
 			}
 			# Due today.
@@ -207,9 +242,9 @@ system_event = {
 				sbconform_hop = { D = 30 }
 			}
 			else = {
+				sbconform_clear_pending = yes
 				sbconform_convert_system = yes
 				sbconform_set_style = { WHO = root.owner }
-				sbconform_clear_pending = yes
 			}
 		}
 		clear_variable = sbconform_today

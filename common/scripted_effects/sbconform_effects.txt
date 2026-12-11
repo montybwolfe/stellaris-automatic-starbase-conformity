@@ -7,6 +7,7 @@
 #   sbconform_occupied         star flag: refit cancelled by occupation, waiting for liberation
 #   sbconform_style@<country>  star flag: whose style the system's stations show
 #   sbconform_styled           star flag: a style flag is present
+#   sbconform_lvl              variable: starbase size when the timer started or was last checked
 
 # Schedules the next timer step $D$ days from today and makes it the live one.
 sbconform_hop = {
@@ -15,18 +16,13 @@ sbconform_hop = {
 	system_event = { id = sbconform.10 days = $D$ }
 }
 
-# Walks towards sbconform_due in power-of-two hops (at most twelve over ten years), landing on the day.
+# Walks towards sbconform_due in steps of at most 32 days, landing on the day. Each step also checks
+# for a starbase upgrade that sbconform.6 missed, and records the starbase's current tier.
 # The hop is written out in each branch: Stellaris allows only a shallow nesting of scripted effects.
 sbconform_schedule_next_hop = {
 	set_variable = { which = sbconform_rem value = sbconform_due }
 	subtract_variable = { which = sbconform_rem value = trigger:days_passed }
-	if = { limit = { check_variable = { which = sbconform_rem value >= 2048 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 2048 } system_event = { id = sbconform.10 days = 2048 } }
-	else_if = { limit = { check_variable = { which = sbconform_rem value >= 1024 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 1024 } system_event = { id = sbconform.10 days = 1024 } }
-	else_if = { limit = { check_variable = { which = sbconform_rem value >= 512 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 512 } system_event = { id = sbconform.10 days = 512 } }
-	else_if = { limit = { check_variable = { which = sbconform_rem value >= 256 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 256 } system_event = { id = sbconform.10 days = 256 } }
-	else_if = { limit = { check_variable = { which = sbconform_rem value >= 128 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 128 } system_event = { id = sbconform.10 days = 128 } }
-	else_if = { limit = { check_variable = { which = sbconform_rem value >= 64 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 64 } system_event = { id = sbconform.10 days = 64 } }
-	else_if = { limit = { check_variable = { which = sbconform_rem value >= 32 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 32 } system_event = { id = sbconform.10 days = 32 } }
+	if = { limit = { check_variable = { which = sbconform_rem value >= 32 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 32 } system_event = { id = sbconform.10 days = 32 } }
 	else_if = { limit = { check_variable = { which = sbconform_rem value >= 16 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 16 } system_event = { id = sbconform.10 days = 16 } }
 	else_if = { limit = { check_variable = { which = sbconform_rem value >= 8 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 8 } system_event = { id = sbconform.10 days = 8 } }
 	else_if = { limit = { check_variable = { which = sbconform_rem value >= 4 } } set_variable = { which = sbconform_next value = trigger:days_passed } change_variable = { which = sbconform_next value = 4 } system_event = { id = sbconform.10 days = 4 } }
@@ -40,6 +36,7 @@ sbconform_draw = {
 	set_variable_to_random_value = { which = sbconform_rem min = 730 max = 3650 rounded = yes }
 	set_variable = { which = sbconform_acq value = trigger:days_passed }
 	set_variable = { which = sbconform_due value = sbconform_acq }
+	sbconform_store_level = yes
 	change_variable = { which = sbconform_due value = sbconform_rem }
 	clear_variable = sbconform_rem
 	sbconform_schedule_next_hop = yes
@@ -55,6 +52,7 @@ sbconform_clear_pending = {
 	clear_variable = sbconform_due
 	clear_variable = sbconform_acq
 	clear_variable = sbconform_next
+	clear_variable = sbconform_lvl
 }
 
 # Starts a pending refit for country $WHO$, replacing any earlier one.
@@ -64,6 +62,103 @@ sbconform_start_pending = {
 	sbconform_clear_pending = yes
 	set_star_flag = sbconform_for@$WHO$
 	system_event = { id = sbconform.11 }
+}
+
+# A legal transfer: country $NEW$ gained this system from country $PREV$ today. Used by both
+# on_starbase_transfer and on_system_gained, which fire for the same transfer (in a total war
+# on_system_gained comes a day later); a second call for the same owner within a day does nothing.
+# The callers then run sbconform_hold_look, which puts the starbase back in its old style.
+sbconform_acquire = {
+	set_variable = { which = sbconform_today value = trigger:days_passed }
+	set_variable = { which = sbconform_yday value = sbconform_today }
+	subtract_variable = { which = sbconform_yday value = 1 }
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					has_star_flag = sbconform_for@$NEW$
+					is_variable_set = sbconform_acq
+					check_variable = { which = sbconform_acq value >= sbconform_yday }
+				}
+			}
+		}
+		# First acquisition we see: the stations still show the previous owner's style.
+		if = {
+			limit = { NOT = { has_star_flag = sbconform_styled } }
+			sbconform_set_style = { WHO = $PREV$ }
+		}
+		random_country = {
+			limit = { prev = { has_star_flag = sbconform_style@prev } }
+			save_event_target_as = sbconform_style_country
+		}
+		if = {
+			# Same shipset all round: nothing would look different, so just record the new owner.
+			limit = {
+				$PREV$ = { graphical_culture = $NEW$ }
+				OR = {
+					has_star_flag = sbconform_style@$NEW$
+					AND = {
+						exists = event_target:sbconform_style_country
+						event_target:sbconform_style_country = { graphical_culture = $NEW$ }
+					}
+				}
+			}
+			sbconform_clear_pending = yes
+			sbconform_set_style = { WHO = $NEW$ }
+		}
+		else = {
+			sbconform_clear_pending = yes
+			set_star_flag = sbconform_for@$NEW$
+			set_variable = { which = sbconform_acq value = sbconform_today }
+			system_event = { id = sbconform.11 }
+		}
+	}
+	clear_variable = sbconform_today
+	clear_variable = sbconform_yday
+}
+
+# Shows the style the system's stations had before on its starbase, while a refit is pending for
+# country $WHO$, the starbase's new owner (the system's owner can follow a day later). The game
+# repaints a starbase in its new owner's style the moment it changes hands, so this runs after every
+# transfer. The station's ship keeps that culture, so later module changes keep the old look too (a
+# finished upgrade starts the refit instead, see sbconform.6). Same size, so no stat, module or
+# building changes.
+sbconform_hold_look = {
+	if = {
+		limit = {
+			has_star_flag = sbconform_for@$WHO$
+			exists = starbase
+			starbase = { sbconform_starbase_is_ordinary = yes }
+		}
+		random_country = {
+			limit = { prev = { has_star_flag = sbconform_style@prev } }
+			save_event_target_as = sbconform_style_country
+		}
+		if = {
+			limit = {
+				exists = event_target:sbconform_style_country
+				starbase = { ship = { NOT = { graphical_culture = event_target:sbconform_style_country } } }
+			}
+			starbase = {
+				ship = { set_graphical_culture = event_target:sbconform_style_country }
+				if = { limit = { has_starbase_size = starbase_outpost } set_starbase_size = starbase_outpost }
+				else_if = { limit = { has_starbase_size = starbase_starport } set_starbase_size = starbase_starport }
+				else_if = { limit = { has_starbase_size = starbase_starhold } set_starbase_size = starbase_starhold }
+				else_if = { limit = { has_starbase_size = starbase_starfortress } set_starbase_size = starbase_starfortress }
+				else_if = { limit = { has_starbase_size = starbase_citadel } set_starbase_size = starbase_citadel }
+			}
+		}
+	}
+}
+
+# Records the starbase's size (1 outpost to 5 citadel) in sbconform_lvl, to spot a finished upgrade.
+sbconform_store_level = {
+	if = { limit = { exists = starbase starbase = { has_starbase_size = starbase_outpost } } set_variable = { which = sbconform_lvl value = 1 } }
+	else_if = { limit = { exists = starbase starbase = { has_starbase_size = starbase_starport } } set_variable = { which = sbconform_lvl value = 2 } }
+	else_if = { limit = { exists = starbase starbase = { has_starbase_size = starbase_starhold } } set_variable = { which = sbconform_lvl value = 3 } }
+	else_if = { limit = { exists = starbase starbase = { has_starbase_size = starbase_starfortress } } set_variable = { which = sbconform_lvl value = 4 } }
+	else_if = { limit = { exists = starbase starbase = { has_starbase_size = starbase_citadel } } set_variable = { which = sbconform_lvl value = 5 } }
+	else = { clear_variable = sbconform_lvl }
 }
 
 # Records that the system's stations now show country $WHO$'s style.

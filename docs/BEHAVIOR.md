@@ -2,19 +2,25 @@
 
 ## When a refit is scheduled
 
-- **A legal transfer.** When an ordinary empire gains a system that had a previous owner (a peace deal, a ceded or gifted system, and other transfers the game reports as a system gained), the system gets one refit date, drawn uniformly from 730 to 3,650 days (2 to 10 years) after that day.
+- **A transfer.** When an ordinary empire gains a system's starbase from a previous owner, the system gets one refit date, drawn uniformly from 730 to 3,650 days (2 to 10 years) after that day. That covers peace deals, ceded or gifted systems, and total-war conquest, where taking the starbase annexes the system on the spot. An ordinary war's occupation is not a transfer.
 - **Your own shipset change.** Once a year each empire checks its starbases and mining and research stations. Any whose look no longer matches the empire's current shipset gets its system scheduled the same way.
 - **On request.** `event sbconform.3` in the console schedules every owned system of every ordinary empire that isn't already waiting.
 
 A system needs nothing when the empire it comes from already used the new owner's shipset and its stations already show it. When an empire takes back a system from someone with a different shipset, the system is still scheduled, because anything the other empire built or upgraded there shows that empire's style; stations that already look right just get an invisible same-style refit.
 
+## While it waits
+
+The game itself repaints a captured starbase in its new owner's style the moment it changes hands. The mod puts it straight back in the style the system's stations show, so the starbase and its mining and research stations keep matching until the refit. Adding modules or buildings in the meantime keeps that look.
+
 ## When the date arrives
 
 All of the owner's eligible stations in the system are refitted together, to the owner's shipset on that day. If the owner changed shipset during the wait, the refit uses the new one.
 
+**Upgrading brings it forward.** When the owner upgrades the starbase to a higher tier while a refit is pending, the whole system is refitted that day instead.
+
 ## What resets the wait
 
-- **Occupation.** Taking a starbase in a war means shooting it down, so a pending refit is lost when the system is occupied. A fresh 2 to 10 years starts on the day the occupation ends.
+- **Occupation.** Taking a starbase in a war means shooting it down, so a pending refit is lost when the system is occupied, and nothing is refitted while it stays occupied. A fresh 2 to 10 years starts on the day the occupation ends.
 - **A new owner.** If the system changes hands again, the new owner gets a fresh date of its own.
 - **Losing the starbase.** A system that ends up with no starbase or no owner is forgotten.
 
@@ -30,4 +36,4 @@ A refit changes the model only. Size, modules, buildings, hull, armour, shields 
 
 ## Under the hood
 
-Each pending system keeps a few hidden flags and variables. A hidden timer walks towards the refit date in a handful of steps, so there is no galaxy-wide scan, and steps left over from an earlier owner or occupation do nothing. All of it lives in the save and survives saving and loading.
+Each pending system keeps a few hidden flags and variables. A hidden timer checks the system about once a month until its refit date, so there is no galaxy-wide scan, and steps left over from an earlier owner or occupation do nothing. All of it lives in the save and survives saving and loading.

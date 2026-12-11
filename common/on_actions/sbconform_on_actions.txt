@@ -1,7 +1,13 @@
 # Automatic Starbase Conformity. Additive on_actions only; no vanilla file is overridden.
 
+# This = starbase ship, From = former owner
+on_starbase_transfer = { events = { sbconform.5 } }
+
 # This = new owner (country), From = system, FromFrom = previous owner
 on_system_gained = { events = { sbconform.1 } }
+
+# This = ship
+on_ship_upgraded = { events = { sbconform.6 } }
 
 # This = system, From = new controller, FromFrom = old controller
 on_system_controller_changed = { events = { sbconform.20 } }

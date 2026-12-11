@@ -24,3 +24,27 @@ sbconform_system_is_pending = {
 		has_star_flag = sbconform_occupied
 	}
 }
+
+# System scope. The starbase is bigger than when the timer last looked (sbconform_lvl).
+sbconform_system_was_upgraded = {
+	exists = starbase
+	is_variable_set = sbconform_lvl
+	OR = {
+		AND = {
+			check_variable = { which = sbconform_lvl value = 1 }
+			starbase = { NOT = { has_starbase_size = starbase_outpost } sbconform_starbase_is_ordinary = yes }
+		}
+		AND = {
+			check_variable = { which = sbconform_lvl value = 2 }
+			starbase = { OR = { has_starbase_size = starbase_starhold has_starbase_size = starbase_starfortress has_starbase_size = starbase_citadel } }
+		}
+		AND = {
+			check_variable = { which = sbconform_lvl value = 3 }
+			starbase = { OR = { has_starbase_size = starbase_starfortress has_starbase_size = starbase_citadel } }
+		}
+		AND = {
+			check_variable = { which = sbconform_lvl value = 4 }
+			starbase = { has_starbase_size = starbase_citadel }
+		}
+	}
+}

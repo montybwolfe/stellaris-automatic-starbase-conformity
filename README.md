@@ -1,8 +1,8 @@
 # Automatic Starbase Conformity
 
-In vanilla Stellaris, a starbase you take in a war keeps its old owner's architecture forever. Win a war against a fungoid empire and your mammalian realm ends up dotted with fungoid starbases for the rest of the game.
+In vanilla Stellaris, a starbase you capture snaps to your shipset the moment it changes hands, while the mining and research stations around it keep the old empire's look for the rest of the game.
 
-This mod refits them, slowly. When your empire legally gains a system, the system gets its own refit date somewhere between 2 and 10 years later. On that day its starbase and its mining and research stations change to your shipset in place. Different systems come due on different dates, so after a war your new territory turns into a patchwork that fills in over the following decade. Nothing is rebuilt, and nothing about the starbase changes except how it looks: modules, buildings, upgrades, hull and armour all stay exactly as they were.
+This mod puts the whole system on one slow clock. Every system an empire gains gets its own refit date, 2 to 10 years out. Until then its starbase and stations keep the look they had. On the day, they all change to the owner's shipset in place. Different systems come due on different dates, so after a war your new territory is a patchwork that fills in over the following decade. Nothing is rebuilt, and nothing changes except the look: modules, buildings, upgrades, hull and armour all stay exactly as they were.
 
 | before | after |
 |---|---|
@@ -12,14 +12,15 @@ The same outpost just before and just after its refit date. Its modules, hull an
 
 A few things follow from treating it as real work being done on real stations:
 
-- Occupying an enemy starbase in a war does nothing. Only a legal transfer, such as a peace deal, starts a refit.
-- If one of your systems is occupied while its refit is pending, the work is lost. A fresh 2 to 10 years starts once the occupation ends.
+- A refit starts when a system actually becomes yours: in a peace deal or other transfer, or the moment you take it in a total war (purifiers and other total-war empires annex as they go). Occupying a starbase in an ordinary war doesn't count.
+- Upgrade a captured starbase and the whole system refits on the spot. Your own yards did the rebuild, after all. Adding modules or buildings doesn't count.
+- If one of your systems is occupied while its refit is pending, the work is lost. Nothing changes while it's occupied, and a fresh 2 to 10 years starts once the occupation ends.
 - If a system changes hands again before its refit, the new owner's own refit date replaces the old one. If its original owner takes it back, anything the other empire built there is refitted the same way.
 - If your empire changes its own shipset, your existing stations follow over the next 2 to 10 years.
 
 There is no menu, no notification and no cost. Every regular empire in the galaxy gets the same treatment, AI ones included.
 
-Built for Stellaris 4.6.
+Built for Stellaris 4.6 (tested on 4.6.2).
 
 ## Install
 
