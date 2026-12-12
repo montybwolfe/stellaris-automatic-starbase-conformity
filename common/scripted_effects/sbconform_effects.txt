@@ -118,10 +118,9 @@ sbconform_acquire = {
 }
 
 # Keeps the style the system's stations had before on its starbase, while a refit is pending for
-# country $WHO$, the starbase's new owner (the system's owner can follow a day later). When a starbase
-# changes hands the game writes the new owner's shipset onto its ship. The model on screen only
-# follows that the next time it is built, which includes loading a save, so without this a captured
-# starbase switches at the next load. This puts the old shipset back on the ship after every transfer,
+# country $WHO$, the starbase's new owner (the system's owner can follow a day later). In 1.0.0 a
+# captured starbase could show its new owner's look after the next save load. This puts the old
+# shipset back on the ship after every transfer,
 # so the old look holds through saves and module changes until the refit (a finished upgrade starts
 # the refit instead, see sbconform.6). Same size, so no stat, module or building changes.
 sbconform_hold_look = {
