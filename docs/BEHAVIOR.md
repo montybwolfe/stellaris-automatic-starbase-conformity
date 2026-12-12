@@ -10,7 +10,7 @@ A system needs nothing when the empire it comes from already used the new owner'
 
 ## While it waits
 
-The game itself repaints a captured starbase in its new owner's style the moment it changes hands. The mod puts it straight back in the style the system's stations show, so the starbase and its mining and research stations keep matching until the refit. Adding modules or buildings in the meantime keeps that look.
+When a starbase changes hands, the mod stores the style the system's stations show on the starbase itself, so it keeps that look until the refit, including after saving and loading. The starbase and its mining and research stations keep matching the whole time. Adding modules or buildings in the meantime keeps that look too.
 
 ## When the date arrives
 

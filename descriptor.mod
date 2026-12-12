@@ -1,5 +1,5 @@
 name="Automatic Starbase Conformity"
-version="1.0.1"
+version="1.0.2"
 tags={
 	"Gameplay"
 	"Graphics"

@@ -10,7 +10,7 @@ That's expected. Each system waits somewhere between 2 and 10 years before its r
 
 ### A starbase I captured switched to my look straight away
 
-That was a bug in 1.0.0, fixed in 1.0.1. Starbases captured after you update keep the old look until their system's refit. Ones captured before the update stay as they are.
+That was a bug in 1.0.0: a captured starbase could switch the next time the game was loaded. Update to the latest version. Starbases captured after that keep the old look until their system's refit, through saves and loads. Ones that already switched stay as they are.
 
 ### A system is taking longer than 10 years
 

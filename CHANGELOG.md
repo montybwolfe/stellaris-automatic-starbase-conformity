@@ -1,10 +1,13 @@
 # Changelog
 
-## 1.0.1 (2026-12-12)
+## 1.0.2 (2026-12-12)
 
-- Fixed: a captured starbase switched to its new owner's look straight away instead of waiting for its system's refit. It now keeps the old look until the refit date, in peace deals and in total wars alike (fanatic purifiers and other empires that annex as they conquer).
-- New: upgrading a captured starbase to a higher tier refits the whole system on the spot. Adding modules or buildings doesn't.
+- Fixed: in 1.0.0 a conquered starbase could switch to its new owner's shipset after a war, as soon as the game was next loaded, instead of waiting for its system's refit date. Conquered starbases now keep their old look through saves and loads until the refit, whether they came in a peace deal or were taken in a total war (purifiers and the like).
+- New: upgrade a conquered starbase to a bigger tier and the whole system refits on the spot. Modules and buildings don't count.
+- Docs: the description of what the mod is for is back to how it was in 1.0.0. In the base game a starbase keeps its builder's look; only this mod's refit changes it.
 - Checked against Stellaris 4.6.2.
+
+## 1.0.1 (2026-12-12)
 
 ## 1.0.0 (2026-12-05)
 

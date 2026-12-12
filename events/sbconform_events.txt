@@ -27,8 +27,9 @@ country_event = {
 }
 
 # A starbase changed owner (on_starbase_transfer). Root = the starbase's ship, From = former owner.
-# Fires for every way a starbase changes hands, including total-war conquest. The game repaints the
-# starbase just before this fires, so the old look is put back here (on_system_gained can come first).
+# Fires for every way a starbase changes hands, including total-war conquest. By now the game has
+# written the new owner's shipset onto the starbase, so the old one is put back here (on_system_gained
+# can come first).
 ship_event = {
 	id = sbconform.5
 	hide_window = yes

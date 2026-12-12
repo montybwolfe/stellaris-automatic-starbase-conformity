@@ -1,8 +1,8 @@
 # Automatic Starbase Conformity
 
-In vanilla Stellaris, a starbase you capture snaps to your shipset the moment it changes hands, while the mining and research stations around it keep the old empire's look for the rest of the game.
+In vanilla Stellaris, a starbase you take in a war keeps its old owner's architecture forever. Win a war against a fungoid empire and your mammalian realm stays dotted with fungoid starbases for the rest of the game.
 
-This mod puts the whole system on one slow clock. Every system an empire gains gets its own refit date, 2 to 10 years out. Until then its starbase and stations keep the look they had. On the day, they all change to the owner's shipset in place. Different systems come due on different dates, so after a war your new territory is a patchwork that fills in over the following decade. Nothing is rebuilt, and nothing changes except the look: modules, buildings, upgrades, hull and armour all stay exactly as they were.
+This mod refits them, slowly. Every system an empire gains gets its own refit date, 2 to 10 years out. Until then its starbase and stations keep the look they had, through saves and loads. On the day, they all change to the owner's shipset in place. Different systems come due on different dates, so after a war your new territory is a patchwork that fills in over the following decade. Nothing is rebuilt, and nothing changes except the look: modules, buildings, upgrades, hull and armour all stay exactly as they were.
 
 | before | after |
 |---|---|
